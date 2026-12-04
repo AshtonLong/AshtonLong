@@ -1,22 +1,27 @@
 # Profile graphics
 
-Every graphic is an animated electron micrograph: grayscale brain tissue, colored segments, and a black data bar like a microscope's.
+Every graphic is a window onto one sky, the same one [ashtonlong.github.io](https://ashtonlong.github.io/) flies through. Reading the profile top to bottom is the flight: night in the hero, pre-dawn by the last project, first light over the activity calendar, morning at the contact line.
 
 ## Design
 
-- Tissue is built vector-first. A jittered hexagonal Voronoi tiling is warped by smooth noise, rounded, and inset to leave membranes, with patches of fine axon bundles. The grayscale texture (membranes, vesicles, mitochondria, nuclei, grain) is rasterized from those outlines and embedded as a JPEG.
-- Colored segments are vector copies of the same cell outlines, so they always sit inside the membranes. Colors follow the FlyWire viewer: pink `#ff5fa8` (Fruit Fly), cyan `#3fd0ff` (AnkiGPT), yellow `#ffd23f` (ScanAir), green `#7be36b` (activity), violet `#b483ff` (background). Each has a lighter glow tint for signals.
-- The data bar is black `#000000`, with white values, gray `#8c8c8c` labels and `#333333` rules.
-- Text is Archivo (SIL Open Font License, in `fonts/`), set with HarfBuzz and converted to vector outlines, since GitHub does not load fonts inside images.
-- Motion is CSS keyframes plus one SMIL path, which run inside `<img>`. Each scene is written as opacity curves over one loop; `Motion` simplifies them and deduplicates identical keyframes, and motions that differ only in timing share one rule with per-cell delays. `prefers-reduced-motion` stops everything on a representative frame.
+- **Sky.** The six sky keyframes (night, high cloud, pre-dawn, first light, sunrise, morning) are copied from the portfolio's `main.js` into `sky.py`. Each panel picks an hour between them, so the colours on the profile and the site can never drift apart by hand.
+- **Colour.** Night `#0A1424`, cloud `#1C2C4C`, pre-dawn `#4B4370`, first light `#EFC9A0`, morning `#DCE4EC`, star `#F2F5F9`. First light is the only warm colour and it has one job: it marks whatever is live. The status light, the drone, a held key, a spark, a nerve signal, the dawn.
+- **Type.** Jost Light and Regular (SIL Open Font License, in `fonts/`), set with HarfBuzz and converted to outlines, since GitHub does not load fonts inside images.
+- **Ground.** The grid of capture points uses the portfolio's projection. A row at depth `dz` is the unit row scaled by `1/dz` about the vanishing point, so each row is one path under one scale animation, and the grid drifts toward you one row every eight seconds.
+- **Figures.** The four project drawings are the portfolio's own, redrawn as constellations: fine star-white lines with stars at the points that matter. A figure stays put and one small thing moves through it.
+- **Route bar.** The line of dots at the top of every panel is the portfolio's route bar. The lit dot is where you are in the flight.
+- **Grain.** A small PNG tile of film grain sits over each panel. It breaks up banding in the dark gradients.
+- **Motion.** CSS keyframes plus one SMIL path, which run inside `<img>`. `prefers-reduced-motion` stops everything on a complete frame. The panels carry their own background, so they read the same on GitHub's light and dark themes.
 
 ## Graphics
 
-- `hero.svg`: three neurites, one per project, are traced in from their roots on load. Afterwards slow signals travel out along every branch, each neuron at its own rhythm, while background cells flicker like calcium transients.
-- `projects/fruitfly.svg`: a resting fruit fly. Ripples of activity start at an eye or the antennae and twitch each leg as they arrive; once a loop the wings lift and shimmer.
-- `projects/ankigpt.svg`: lines on a page are read one at a time, sparks carry them to new flashcards, a near-duplicate slides into its twin, and the deck flips card by card.
-- `projects/scanair.svg`: a mission in three acts. Plan: the scan-area boundary draws itself with corner handles and the route is generated. Fly: the drone marker and its camera footprint follow the lawnmower route, firing a photo frame along every survey line while overlap builds up in the cells below. Reconstruct: Gaussian splats bloom into the captured site, a gable-roofed house, a road, trees and crop rows.
-- `activity.svg` (CI): the contribution calendar as a calcium-imaging recording. Each day is a neuron with a nucleus; a scan line sweeps the year and active days light up as green rings, brighter for busier days, while the weekly total draws itself as a fluorescence trace aligned with the columns.
+- `hero.svg`: night. Name and role over the ground of capture points.
+- `projects/scanair.svg`: a survey area and its serpentine route. A light flies the route, capture points come on behind it, then the site blooms out of Gaussian splats.
+- `projects/flow.svg`: a key is held, speech moves as a waveform, and on release the words land at the caret.
+- `projects/ankigpt.svg`: a page of notes is read line by line, sparks carry it to a stack of cards, and a question and its answer are written on the front card.
+- `projects/fruitfly.svg`: a fruit fly the way a star atlas draws its figures, a faint outline with a constellation over it. Here the constellation is the fly's nervous system: eyes and antennae to the brain, down the nerve cord, out to the legs and wings. Signals travel that route.
+- `activity.svg` (CI): first light. Each day of the past year is a star in the calendar's grid, brighter on busier days; the weekly totals stand as a ridge on the horizon, one peak under each column.
+- `contact.svg`: morning, and the contact line.
 
 Each graphic has a `-mobile` layout that the README selects below 600px.
 
@@ -29,7 +34,7 @@ python -m pip install -r assets/requirements.txt
 python assets/generate.py
 ```
 
-`generate.py` writes the hero and project panels; commit them alongside the script. Output is deterministic.
+`generate.py` writes the hero, the project panels and the contact panel; commit them alongside the script. Output is deterministic.
 
 The activity graphic is not committed. `.github/workflows/activity.yml` runs `activity.py` every hour and on every push to `main`. When the drawing has changed it publishes `activity.svg` and `activity-mobile.svg` to the `output` branch, and each scheduled run re-enables the workflow so GitHub does not switch it off after 60 quiet days. To draw it locally:
 

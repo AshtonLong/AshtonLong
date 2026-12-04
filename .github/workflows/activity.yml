@@ -1,6 +1,6 @@
-name: Draw activity micrograph
+name: Draw activity sky
 
-# Redraws the contribution calendar as a calcium-imaging micrograph and
+# Redraws the contribution calendar as a sky at first light and
 # publishes it to the `output` branch, where the README picks it up via
 # raw.githubusercontent URLs.
 on:

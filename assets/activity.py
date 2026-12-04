@@ -1,31 +1,31 @@
-"""Draw the GitHub contribution calendar as a calcium-imaging recording.
+"""Draw the GitHub contribution calendar as a sky at first light.
 
     python assets/activity.py --out dist                 # needs GITHUB_TOKEN
     python assets/activity.py --out dist --data cal.json # from a saved response
 
-Each day is a cell in the micrograph. A scan line sweeps through the year and
-active days flash as it passes, the way neurons carrying GCaMP light up, then
-settle at a brightness set by GitHub's contribution level. Below, the weekly
-total is drawn as a fluorescence trace, aligned with the week columns above.
-CI runs this hourly and publishes the result to the output branch.
+Each day of the past year is a star, in the calendar's own grid: a week per
+column, Sunday at the top. Busier days are brighter. On the horizon, the
+weekly totals stand as a ridge against the first light, one peak per column
+above it. CI runs this hourly and publishes the result to the output branch.
 """
 import argparse
 import datetime as dt
 import json
 import os
 import urllib.request
+import zlib
 from pathlib import Path
 
 import numpy as np
 
-from micrograph import (BAR, GLOW, LABEL, SEG, SUB, Motion, Overlay, Tissue, Type, base_css, document,
-                        field_columns, layer_css, num, pct, periodic, ramp, transient)
+from sky import (FIRST, HALOS, STAR, STAR2, Type, document, grain, ground, num, rgba, route, sky_at, sky_gradient, star)
 
 QUERY = ('query($login:String!){user(login:$login){contributionsCollection{contributionCalendar{'
          'weeks{contributionDays{date contributionCount contributionLevel}}}}}}')
 LEVELS = {'NONE': 0, 'FIRST_QUARTILE': 1, 'SECOND_QUARTILE': 2, 'THIRD_QUARTILE': 3, 'FOURTH_QUARTILE': 4}
-REST = [0, 0.4, 0.56, 0.72, 0.88]
-L, SWEEP = 32, (1.0, 21.0)
+RADIUS = [.55, 1.0, 1.4, 1.85, 2.35]
+BRIGHT = [.22, .58, .8, .94, 1.0]
+STOPS, STOP = 7, 5          # the route bar: this is the sixth stop of seven
 TYPE = Type()
 
 
@@ -44,114 +44,99 @@ def weeks_of(data):
     return data['data']['user']['contributionsCollection']['contributionCalendar']['weeks']
 
 
+def ridge(xs, ys, base, w):
+    """A smooth silhouette through the weekly peaks, closed along the horizon."""
+    pts = [(0, base), (xs[0] - (xs[1] - xs[0]), base)] + list(zip(xs, ys)) + [(xs[-1] + (xs[1] - xs[0]), base), (w, base)]
+    d = f'M{pts[0][0]:.1f} {pts[0][1]:.1f}'
+    for i in range(1, len(pts)):                       # Catmull-Rom as cubic Beziers, clamped so it never dips below ground
+        p0, p1, p2, p3 = pts[max(i - 2, 0)], pts[i - 1], pts[i], pts[min(i + 1, len(pts) - 1)]
+        c1 = (p1[0] + (p2[0] - p0[0]) / 6, min(base, p1[1] + (p2[1] - p0[1]) / 6))
+        c2 = (p2[0] - (p3[0] - p1[0]) / 6, min(base, p2[1] - (p3[1] - p1[1]) / 6))
+        d += f'C{c1[0]:.1f} {c1[1]:.1f} {c2[0]:.1f} {c2[1]:.1f} {p2[0]:.1f} {p2[1]:.1f}'
+    return d
+
+
 def draw(weeks, mobile=False):
     weeks = weeks[-26:] if mobile else weeks
-    W, BH = (600, 172) if mobile else (960, 124)
+    W, H, vy, mx, top = (600, 440, 312, 34, 64) if mobile else (960, 372, 276, 62, 66)
+    sky = sky_at(3)
     nw = len(weeks)
-    mx, my = (20, 18) if mobile else (24, 18)
     px = (W - 2 * mx) / nw
-    py = px * 0.92
-    TH = round(7 * py + 2 * my)
-    y0 = TH
+    py = min(px, 17.5)
 
-    # One seed per day on a jittered lattice, padded with tissue all round.
-    rng = np.random.default_rng(5)
-    jit = lambda: rng.uniform(-0.17, 0.17, 2) * px
-    seeds, days = [], {}
+    # One star per day. A small fixed scatter, seeded by the date, keeps the grid from looking ruled.
+    field, tw = [[] for _ in RADIUS], ''
+    last = weeks[-1]['contributionDays'][-1]['date']
     for c, week in enumerate(weeks):
         for day in week['contributionDays']:
             r = dt.date.fromisoformat(day['date']).isoweekday() % 7
-            days[(c, r)] = day
-    for c in range(-3, nw + 3):
-        for r in range(-3, 10):
-            if (c, r) in days:
-                days[(c, r)]['seed'] = len(seeds)
-            seeds.append((mx + (c + 0.5) * px, my + (r + 0.5) * py) + jit())
-    T = Tissue(W, TH, px, seed=9, seeds=np.array(seeds))
-    cell_of = {s: i for i, s in enumerate(T.seed_of)}
-    T.add_nuclei([cell_of[d['seed']] for d in days.values() if d['seed'] in cell_of], seed=2)
+            seed = zlib.crc32(day['date'].encode())
+            x = mx + (c + .5) * px + ((seed & 255) / 255 - .5) * px * .2
+            y = top + r * py + ((seed >> 8 & 255) / 255 - .5) * py * .2
+            level = LEVELS[day['contributionLevel']]
+            if day['date'] == last and level:
+                tw += star(x, y, RADIUS[level] + .3, warm=True, halo=6, attrs=' class="now"')
+            elif level >= 3:
+                dur = 6 + (seed >> 16 & 255) / 255 * 5
+                tw += star(x, y, RADIUS[level], halo=4.6 if level == 4 else 3.6,
+                           attrs=f' style="animation:tw {dur:.1f}s ease-in-out {-(seed >> 4 & 255) / 255 * dur:.1f}s infinite"')
+            else:
+                field[level].append(f'M{x:.1f} {y:.1f}h.01')
+    stars = ''.join(f'<path d="{"".join(d)}" stroke-width="{num(RADIUS[lv] * 2)}" opacity="{num(BRIGHT[lv])}"/>'
+                    for lv, d in enumerate(field) if d)
+    stars = f'<g fill="none" stroke="{STAR}" stroke-linecap="round">{stars}</g>' + tw
 
-    m = Motion(L)
-    t = m.t
-    ov = Overlay(T, m, static_t=24.0)
-    col_t = lambda c: SWEEP[0] + (c + 0.5) / nw * (SWEEP[1] - SWEEP[0])
-    back = ramp(t, 27.0, 29.5)
-    base, flash = {}, {lv: {} for lv in range(1, 5)}
-    reflash = {}
-    for (c, r), day in days.items():
-        i = cell_of.get(day['seed'])
-        level = LEVELS[day['contributionLevel']]
-        if i is None or not level:
-            continue
-        tc = col_t(c)
-        lit = 0.08 + (REST[level] - 0.08) * ramp(t, tc, tc + 0.5)
-        base[i] = lit * (1 - back) + 0.08 * back
-        flash[level][i] = tc
-        reflash[i] = rng.uniform(22.0, 26.0)
-    ov.add('g', base)
-    for level, delays in flash.items():
-        ov.shared('gg', delays, (0.42 + 0.12 * level) * transient(periodic(t, L), 0.12, 0.9))
-    ov.shared('gg', reflash, 0.28 * transient(periodic(t, L), 0.5, 1.1))
-    defs, uses = ov.svg()
-
-    # Weekly totals as a fluorescence trace under the calendar.
+    # Weekly totals as the ridge on the horizon, a peak under each column of days.
     totals = np.array([sum(d['contributionCount'] for d in w['contributionDays']) for w in weeks], float)
-    xs = mx + (np.arange(nw) + 0.5) * px
-    top, bottom = y0 + 12, y0 + 48
-    ys = bottom - np.sqrt(totals / max(totals.max(), 1)) * (bottom - top)
-    line = 'M' + 'L'.join(f'{x:.1f} {y:.1f}' for x, y in zip(xs, ys))
-    area = line + f'L{xs[-1]:.1f} {bottom}L{xs[0]:.1f} {bottom}Z'
-    seglen = np.concatenate([[0], np.cumsum(np.hypot(np.diff(xs), np.diff(ys)))])
-    key_t = [0] + [col_t(c) / L for c in range(nw)] + [1]
-    key_p = [0] + list(seglen / seglen[-1]) + [1]
-    rel = 'M' + 'L'.join(f'{x - xs[0]:.1f} {y - ys[0]:.1f}' for x, y in zip(xs, ys))
+    xs = mx + (np.arange(nw) + .5) * px
+    peak = 46 if not mobile else 42
+    ys = vy - 3 - np.sqrt(totals / max(totals.max(), 1)) * peak
+    crest = ridge(xs, ys, vy, W)
 
-    span = W - 2 * mx
-    p0, p1 = SWEEP[0] / L * 100, SWEEP[1] / L * 100
-    css = (base_css(L) + layer_css({'g': SEG['green'], 'gg': GLOW['green']}) + m.css()
-           + f'@keyframes move{{0%,{pct(p0)}%{{transform:translateX(0)}}{pct(p1)}%,100%{{transform:translateX({span:.1f}px)}}}}'
-           + f'@keyframes vis{{0%,{pct(p0 - 1.5)}%{{opacity:0}}{pct(p0)}%,{pct(p1)}%{{opacity:1}}{pct(p1 + 2)}%,100%{{opacity:0}}}}'
-           + '@keyframes trace{0%,84%{opacity:1}92%,100%{opacity:0}}'
-           + f'.scan{{animation:move {L}s linear infinite,vis {L}s linear infinite}}'
-           + f'.dot{{animation:vis {L}s linear infinite}}.cover{{animation:move {L}s linear infinite}}'
-           + f'.trace{{animation:trace {L}s linear infinite}}')
-
-    scan = (f'<g class="scan motion"><rect x="{mx - 6}" y="0" width="12" height="{TH}" fill="{GLOW["green"]}" opacity=".08"/>'
-            f'<rect x="{mx - 1}" y="0" width="2" height="{TH}" fill="{GLOW["green"]}" opacity=".55"/></g>')
-    trace = (f'<g class="trace"><path d="{area}" fill="{SEG["green"]}" opacity=".14"/>'
-             f'<path d="{line}" fill="none" stroke="{SEG["green"]}" stroke-width="1.6" stroke-linejoin="round"/></g>'
-             f'<rect class="cover motion" x="{mx - 4}" y="{top - 4}" width="{W}" height="{bottom - top + 8}" fill="{BAR}"/>'
-             f'<circle class="dot motion" cx="{xs[0]:.1f}" cy="{ys[0]:.1f}" r="3.2" fill="{GLOW["green"]}">'
-             f'<animateMotion dur="{L}s" repeatCount="indefinite" calcMode="linear" path="{rel}" '
-             f'keyTimes="{";".join(f"{k:.4f}" for k in key_t)}" keyPoints="{";".join(f"{k:.4f}" for k in key_p)}"/></circle>')
-
-    months, last = '', None
+    months, prev = '', None
     for c, week in enumerate(weeks):
         first = dt.date.fromisoformat(week['contributionDays'][0]['date'])
-        if first.month != last and c < nw - 2:
-            if last is not None or first.day <= 7:
-                months += TYPE(f'{first:%b}', mx + c * px, y0 + 64, 11.5, 400, 80, LABEL)
-            last = first.month
+        if first.month != prev and c < nw - 2:
+            if prev is not None or first.day <= 7:
+                months += TYPE(f'{first:%b}', mx + c * px + 2, top + 6 * py + (34 if mobile else 30), 16 if mobile else 12.5, 400, STAR2, attrs=' opacity=".8"')
+            prev = first.month
 
     total = int(totals.sum())
     active = sum(1 for w in weeks for d in w['contributionDays'] if d['contributionCount'])
-    end = dt.date.fromisoformat(weeks[-1]['contributionDays'][-1]['date'])
-    fields = [('contributions', f'{total:,}'), ('active days', str(active)), ('updated', f'{end:%b} {end.day}, {end.year}')]
-    period = 'Past 26 weeks' if mobile else 'Past year'
+    end = dt.date.fromisoformat(last)
+    span = 'past 26 weeks' if mobile else 'past year'
     if mobile:
-        text = (TYPE('Activity', 20, y0 + 102, 26, 600) + TYPE(period, 20 + TYPE.width('Activity', 26, 600) + 12, y0 + 102, 15, 400, 100, SUB)
-                + field_columns(TYPE, fields, 34 + 3 * 186, y0 + 128, 186, 12, 15))
+        text = (TYPE(f'{total:,} contributions in the {span}', mx, H - 58, 21, 400, STAR)
+                + TYPE(f'{active} active days, as of {end:%b} {end.day}', mx, H - 28, 19, 400, STAR2))
     else:
-        text = (TYPE('Activity', 24, y0 + 106, 24, 600) + TYPE(period, 24 + TYPE.width('Activity', 24, 600) + 12, y0 + 106, 15, 400, 100, SUB)
-                + field_columns(TYPE, fields, W - 24, y0 + 89, 160, 12, 15))
+        text = (TYPE(f'{total:,} contributions in the {span}', mx, H - 26, 17, 400, STAR)
+                + TYPE(f'{active} active days, as of {end:%b} {end.day}', W - mx, H - 26, 15, 400, STAR2, anchor='end'))
 
-    image = f'<image width="{W}" height="{TH}" preserveAspectRatio="none" href="{T.texture()}"/>'
-    body = (image + defs + uses + scan + f'<rect y="{TH}" width="{W}" height="{BH}" fill="{BAR}"/>'
-            + trace + months + text)
-    desc = (f'{total:,} GitHub contributions over the {period.lower()} across {active} active days, drawn as a calcium-imaging '
-            'recording: each day is a cell that lights up green as a scan line sweeps through the calendar, '
-            'with weekly totals traced below.')
-    return document(W, TH + BH, 'Activity', desc, css, body)
+    g_css, dots = ground(W, vy, H - vy, sky, K=150 if not mobile else 132)
+    css = (g_css + '@keyframes tw{0%,100%{opacity:.68}50%{opacity:1}}'
+           + '.now{animation:now 4.2s ease-in-out infinite}@keyframes now{0%,100%{opacity:.45}50%{opacity:1}}')
+    defs = (sky_gradient('s', sky) + grain() + HALOS
+            + f'<linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{sky["g1"]}"/>'
+              f'<stop offset="1" stop-color="{sky["g2"]}"/></linearGradient>'
+            + f'<linearGradient id="rg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#201F38"/>'
+              f'<stop offset="1" stop-color="{sky["g1"]}"/></linearGradient>'
+            + f'<radialGradient id="sun"><stop offset="0" stop-color="{FIRST}" stop-opacity=".5"/>'
+              f'<stop offset="1" stop-color="{FIRST}" stop-opacity="0"/></radialGradient>'
+            + f'<clipPath id="sk"><rect width="{W}" height="{vy}"/></clipPath>'
+            + f'<linearGradient id="veil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{sky["g2"]}" stop-opacity="0"/>'
+              f'<stop offset="1" stop-color="{sky["g2"]}" stop-opacity=".9"/></linearGradient>')
+    body = (f'<rect width="{W}" height="{vy}" fill="url(#s)"/>'
+            f'<ellipse cx="{W * .5:.0f}" cy="{vy}" rx="{W * .52:.0f}" ry="64" fill="url(#sun)" clip-path="url(#sk)"/>'
+            + stars + months
+            + f'<rect y="{vy}" width="{W}" height="{H - vy}" fill="url(#gd)"/>' + dots
+            + f'<rect y="{vy - .5}" width="{W}" height="1" fill="{rgba(sky["line"])}"/>'
+            + f'<path d="{crest}Z" fill="url(#rg)"/><path d="{crest}" fill="none" stroke="{FIRST}" stroke-opacity=".55" stroke-width="1"/>'
+            + f'<rect y="{H - (96 if mobile else 64)}" width="{W}" height="{96 if mobile else 64}" fill="url(#veil)"/>'
+            + f'<rect width="{W}" height="{H}" fill="url(#gr)"/>'
+            + route(W / 2, 30, STOPS, STOP, sky) + text)
+    desc = (f'{total:,} GitHub contributions over the {span}, on {active} active days. Each day is a star in the '
+            'calendar grid, brighter on busier days. Weekly totals stand as a ridge on the horizon, against the first light.')
+    return document(W, H, 'Activity', desc, css, defs, body)
 
 
 def main():
