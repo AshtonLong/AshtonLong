@@ -3,83 +3,96 @@
 <a href="https://ashtonlong.github.io/">
   <picture>
     <source media="(max-width: 600px)" srcset="assets/hero-mobile.svg" />
-    <img src="assets/hero.svg" width="100%" alt="Ashton Long, full-stack developer. Computer science co-op student at the University of Guelph, currently building a drone mission planner at ScanAir. Open to co-op. A night sky over a ground of points that drift slowly toward you." />
+    <img src="assets/hero.svg" width="100%" alt="Ashton Long, full-stack developer. Computer science at the University of Guelph. Open to co-op. A night sky over a ground of points that drift slowly toward you, with approach lights running down to the status." />
   </picture>
 </a>
 
-I'm a fourth-year Computer Science co-op student at the University of Guelph. Since May I've been a contract developer at [ScanAir](https://scanair.ca), building a drone mission planner. Before that I did a co-op term at Ontario's Ministry of Public and Business Service Delivery and Procurement, where I built a semantic search tool over past incidents so the team could find how something was fixed the last time it broke.
+I'm in fourth year, and since May I've been a contract developer at [ScanAir](https://scanair.ca). Before that I did a co-op term at Ontario's Ministry of Public and Business Service Delivery and Procurement, where I built a semantic search tool over past incidents so the team could find how something was fixed the last time it broke.
 
-I'm looking for a software developer co-op for my next work term. [Email me](mailto:ashtonlonger07@gmail.com), or find me on [LinkedIn](https://www.linkedin.com/in/ashton-longer/) and my [portfolio](https://ashtonlong.github.io/). When I'm not at a keyboard I'm usually at the gym.
+You can find me on [LinkedIn](https://www.linkedin.com/in/ashton-longer/), on my [portfolio](https://ashtonlong.github.io/), or by [email](mailto:ashtonlonger07@gmail.com). When I'm not at a keyboard I'm usually at the gym.
 
-## Projects
+<br />
 
 <a href="https://scanair.ca">
   <picture>
     <source media="(max-width: 600px)" srcset="assets/projects/scanair-mobile.svg" />
-    <img src="assets/projects/scanair.svg" width="100%" alt="ScanAir, a drone mission planner. A survey area drawn as a constellation: a light flies the serpentine route, capture points come on behind it, then the site blooms out of Gaussian splats." />
+    <img src="assets/projects/scanair.svg" width="100%" alt="ScanAir, a drone mission planner. Current work, 2026. FastAPI, React, TypeScript, Mapbox GL. A survey area drawn as a constellation: a light flies the serpentine route, capture points come on behind it, then the site blooms out of Gaussian splats." />
   </picture>
 </a>
 
-**[ScanAir](https://scanair.ca)** is a drone mission planner. A FastAPI backend, a React and TypeScript frontend on Mapbox GL, and a Python geometry engine turn a scan area into DJI-ready waypoint missions for 3D Gaussian Splatting capture, with terrain checks.
+**[ScanAir](https://scanair.ca)** turns a survey area drawn on a map into DJI-ready waypoint missions for 3D Gaussian Splatting capture. A Python geometry engine does the path math in projected metres, with terrain checks, behind a FastAPI backend and a React and TypeScript frontend on Mapbox GL.
 
-`FastAPI` `React` `TypeScript` `Mapbox GL`
+<br />
 
 <a href="https://github.com/AshtonLong/flow">
   <picture>
     <source media="(max-width: 600px)" srcset="assets/projects/flow-mobile.svg" />
-    <img src="assets/projects/flow.svg" width="100%" alt="Flow, push-to-talk dictation for Windows. A key is held, speech moves as a waveform, and when the key is released the words land at the cursor." />
+    <img src="assets/projects/flow.svg" width="100%" alt="Flow, push-to-talk dictation for Windows. Windows app, 2026. Rust, Win32, tokio, transcribe.cpp, SQLite. A key is held, speech moves as a waveform, and when the key is released the words land at the cursor." />
   </picture>
 </a>
 
-**[Flow](https://github.com/AshtonLong/flow)** is push-to-talk dictation for Windows. Hold a key, speak, release, and the text is typed at the cursor in whatever app has focus. Speech recognition runs on your own machine by default. It began as an Electron app and is now native Rust, idling at about 9 MB of memory where the Electron version used 159 MB.
+**[Flow](https://github.com/AshtonLong/flow)** types what you say at the cursor, in whatever app has focus: hold a key, speak, release. Speech recognition runs on your own machine by default. It began as an Electron app and is now native Rust, idling at about 9 MB of memory where the Electron version used 159 MB.
 
-`Rust` `Win32` `tokio` `transcribe.cpp` `SQLite`
+<br />
 
 <a href="https://github.com/AshtonLong/AnkiGPT">
   <picture>
     <source media="(max-width: 600px)" srcset="assets/projects/ankigpt-mobile.svg" />
-    <img src="assets/projects/ankigpt.svg" width="100%" alt="AnkiGPT, notes and PDFs into Anki decks. A page of notes is read line by line, sparks carry it to a stack of flashcards, and a question and its answer are written on the front card." />
+    <img src="assets/projects/ankigpt.svg" width="100%" alt="AnkiGPT, notes and PDFs into Anki decks. Web app, 2025. Python, Flask, OpenRouter, NumPy, SQLite. A page of notes is read line by line, sparks carry it to a stack of flashcards, and a question and its answer are written on the front card." />
   </picture>
 </a>
 
 **[AnkiGPT](https://github.com/AshtonLong/AnkiGPT)** uses an agent pipeline to turn notes and PDFs into editable Anki decks. It checks every card against the source, merges near-duplicates, audits coverage, and rewrites the cards you keep failing using your imported review history.
 
-`Python` `Flask` `OpenRouter` `NumPy` `SQLite`
+<br />
 
 <a href="https://github.com/AshtonLong/fruitfly-brain-mod">
   <picture>
     <source media="(max-width: 600px)" srcset="assets/projects/fruitfly-mobile.svg" />
-    <img src="assets/projects/fruitfly.svg" width="100%" alt="Fruit Fly, a fly's neural wiring in Minecraft. A fruit fly drawn as a constellation of its own nervous system: signals start at an eye or the antennae and travel down the nerve cord to the legs and wings." />
+    <img src="assets/projects/fruitfly.svg" width="100%" alt="Fruit Fly, a fly's neural wiring in Minecraft. Minecraft mod, 2026. Java, Fabric, Python, FlyWire. A fruit fly drawn as a constellation of its own nervous system: signals start at an eye or the antennae and travel down the nerve cord to the legs and wings." />
   </picture>
 </a>
 
-**[Fruit Fly: A Small Mind](https://github.com/AshtonLong/fruitfly-brain-mod)** is a spiking neural simulation of a fruit fly, wired with real FlyWire connectivity. It runs as a Minecraft Fabric mod with ecology and a live view of brain activity.
+**[Fruit Fly: A Small Mind](https://github.com/AshtonLong/fruitfly-brain-mod)** is a spiking neural simulation of a fruit fly, wired with real FlyWire connectivity. It runs as a Minecraft Fabric mod, where the flies feed, reproduce and avoid players while a live overlay shows their brain activity.
 
-`Java` `Fabric` `Python`
+<br />
 
-## Toolkit
+<a href="https://github.com/AshtonLong/drawfish">
+  <picture>
+    <source media="(max-width: 600px)" srcset="assets/projects/drawfish-mobile.svg" />
+    <img src="assets/projects/drawfish.svg" width="100%" alt="Drawfish, a chess engine that plays for a draw. UCI engine, 2026. Python, PyTorch, Rust, UCI. A chessboard drawn in stars: Drawfish is a queen up, but its bishop checks, steps back and checks again until the position repeats a third time and the game is drawn." />
+  </picture>
+</a>
 
-Python and TypeScript are what I reach for first. I write a lot of my code with Claude Code or Codex in the loop.
+**[Drawfish](https://github.com/AshtonLong/drawfish)** is a neural-network chess engine whose only goal is a draw. Its tree search runs in Rust and scores each side by its own aim, so from a winning position it heads for repetition or stalemate instead of mate. Against Stockfish at 2000 it draws 84% of games, and it has never won one.
 
-<table>
-  <tr><th align="left">Languages</th><td>Python, TypeScript, JavaScript, C, C++, Java, HTML, CSS, R</td></tr>
-  <tr><th align="left">Frameworks</th><td>React, FastAPI, Flask, Vite</td></tr>
-  <tr><th align="left">Tools and data</th><td>Docker, Git, GitHub Actions, SQLite, Redis</td></tr>
-  <tr><th align="left">Editors</th><td>VS Code, PyCharm, IntelliJ, CLion</td></tr>
-</table>
+Smaller things: [Anki Explainer](https://github.com/AshtonLong/AnkiExplainer), an Anki add-on that explains the card on screen when you press X, and [CC Card Gen](https://github.com/AshtonLong/CC-Card-Gen), a Claude Code skill that turns a folder of lecture slides into an exam-focused cloze deck.
 
-## Activity
+<br />
+
+<picture>
+  <source media="(max-width: 600px)" srcset="assets/toolkit-mobile.svg" />
+  <img src="assets/toolkit.svg" width="100%" alt="My toolkit as a star chart, in three magnitudes: Python and TypeScript first, then the tools I use often, then the rest. Languages: Python, TypeScript, JavaScript, Rust, Java, C, C++, HTML, CSS, R. Frameworks: React, FastAPI, Flask, Vite, PyTorch. Tools &amp; data: Git, Docker, GitHub Actions, SQLite, Redis. Editors &amp; agents: Claude Code, Codex, VS Code, PyCharm, IntelliJ." />
+</picture>
+
+I write a lot of my code with Claude Code or Codex in the loop.
+
+<br />
 
 <picture>
   <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/AshtonLong/AshtonLong/output/activity-mobile.svg" />
-  <img src="https://raw.githubusercontent.com/AshtonLong/AshtonLong/output/activity.svg" width="100%" alt="My GitHub contributions for the past year as a sky at first light. Each day is a star, brighter on busier days, and the weekly totals stand as a ridge on the horizon." />
+  <img src="https://raw.githubusercontent.com/AshtonLong/AshtonLong/output/activity.svg" width="100%" alt="My GitHub contributions for the past year as a sky at daybreak. Each day is a star, brighter on busier days, and the weekly totals stand as a ridge on the horizon." />
 </picture>
+
+These stars are my real contribution calendar, redrawn every hour.
+
+<br />
 
 <a href="mailto:ashtonlonger07@gmail.com">
   <picture>
     <source media="(max-width: 600px)" srcset="assets/contact-mobile.svg" />
-    <img src="assets/contact.svg" width="100%" alt="Morning, at the end of the flight. Open to co-op terms, contract work and interesting problems. Email me and I'll usually reply within a day." />
+    <img src="assets/contact.svg" width="100%" alt="Sunrise, at the end of the flight: the sun is on the horizon and the runway lights run out to meet it. Open to co-op terms, contract work and interesting problems. Email me at ashtonlonger07@gmail.com and I'll usually reply within a day." />
   </picture>
 </a>
 
-<sub>Drawn by the scripts in <a href="assets">assets</a>, in the same sky as my <a href="https://ashtonlong.github.io/">portfolio</a>. The Activity stars are my real contribution calendar, redrawn hourly.</sub>
+<sub>Drawn by the scripts in <a href="assets">assets</a>, in the same sky as my <a href="https://ashtonlong.github.io/">portfolio</a>.</sub>
