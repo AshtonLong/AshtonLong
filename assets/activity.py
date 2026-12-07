@@ -1,4 +1,4 @@
-"""Draw the GitHub contribution calendar as a sky at first light.
+"""Draw the GitHub contribution calendar as a sky at daybreak.
 
     python assets/activity.py --out dist                 # needs GITHUB_TOKEN
     python assets/activity.py --out dist --data cal.json # from a saved response
@@ -18,15 +18,14 @@ from pathlib import Path
 
 import numpy as np
 
-from sky import (FIRST, HALOS, STAR, STAR2, Type, document, grain, ground, num, rgba, route, sky_at, sky_gradient, star)
+from sky import (FIRST, HALOS, STAR, STAR2, STOPS, TYPE, caps, document, phase, grain, ground, num, rgba, route, sky_at, sky_gradient, star)
 
 QUERY = ('query($login:String!){user(login:$login){contributionsCollection{contributionCalendar{'
          'weeks{contributionDays{date contributionCount contributionLevel}}}}}}')
 LEVELS = {'NONE': 0, 'FIRST_QUARTILE': 1, 'SECOND_QUARTILE': 2, 'THIRD_QUARTILE': 3, 'FOURTH_QUARTILE': 4}
-RADIUS = [.55, 1.0, 1.4, 1.85, 2.35]
-BRIGHT = [.22, .58, .8, .94, 1.0]
-STOPS, STOP = 7, 5          # the route bar: this is the sixth stop of seven
-TYPE = Type()
+RADIUS = [.85, 1.0, 1.4, 1.85, 2.35]
+BRIGHT = [.36, .58, .8, .94, 1.0]
+STOP = 7                  # the route bar: activity is the eighth stop of nine
 
 
 def fetch(login, token):
@@ -59,7 +58,8 @@ def ridge(xs, ys, base, w):
 def draw(weeks, mobile=False):
     weeks = weeks[-26:] if mobile else weeks
     W, H, vy, mx, top = (600, 440, 312, 34, 64) if mobile else (960, 372, 276, 62, 66)
-    sky = sky_at(3)
+    HOUR = 3.45
+    sky = sky_at(HOUR)
     nw = len(weeks)
     px = (W - 2 * mx) / nw
     py = min(px, 17.5)
@@ -98,7 +98,7 @@ def draw(weeks, mobile=False):
         first = dt.date.fromisoformat(week['contributionDays'][0]['date'])
         if first.month != prev and c < nw - 2:
             if prev is not None or first.day <= 7:
-                months += TYPE(f'{first:%b}', mx + c * px + 2, top + 6 * py + (34 if mobile else 30), 16 if mobile else 12.5, 400, STAR2, attrs=' opacity=".8"')
+                months += TYPE(f'{first:%b}', mx + c * px + 2, top + 6 * py + (30 if mobile else 25), 16 if mobile else 12.5, 400, STAR2, attrs=' opacity=".8"')
             prev = first.month
 
     total = int(totals.sum())
@@ -133,7 +133,9 @@ def draw(weeks, mobile=False):
             + f'<path d="{crest}Z" fill="url(#rg)"/><path d="{crest}" fill="none" stroke="{FIRST}" stroke-opacity=".55" stroke-width="1"/>'
             + f'<rect y="{H - (96 if mobile else 64)}" width="{W}" height="{96 if mobile else 64}" fill="url(#veil)"/>'
             + f'<rect width="{W}" height="{H}" fill="url(#gr)"/>'
-            + route(W / 2, 30, STOPS, STOP, sky) + text)
+            + route(W / 2, 30, STOPS, STOP, sky, gap=24 if mobile else 30)
+            + (caps('Activity', 30, 37, 19) + caps(phase(STOP), W - 30, 37, 19, anchor='end') if mobile
+               else caps('Activity', 34, 34.5, 12.5) + caps(phase(STOP), W - 34, 34.5, 12.5, anchor='end')) + text)
     desc = (f'{total:,} GitHub contributions over the {span}, on {active} active days. Each day is a star in the '
             'calendar grid, brighter on busier days. Weekly totals stand as a ridge on the horizon, against the first light.')
     return document(W, H, 'Activity', desc, css, defs, body)

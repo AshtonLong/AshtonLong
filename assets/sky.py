@@ -62,6 +62,15 @@ def rgba(c):
     return f'rgba({r:.0f},{g:.0f},{b:.0f},{num(a)})'
 
 
+PHASES = ['Night', 'Late night', 'High cloud', 'Moonset', 'Pre-dawn', 'Blue hour', 'First light', 'Daybreak', 'Sunrise']
+
+
+def phase(stop):
+    """The name of the sky at this stop on the route, for the label opposite
+    each chapter. Every graphic is one stop, so no two share a name."""
+    return PHASES[stop]
+
+
 def sky_at(hour):
     """The sky at a fractional hour between the keyframes above."""
     i = min(int(hour), len(SKY) - 2)
@@ -133,6 +142,9 @@ class Type:
         return f'<path d="{pen.getCommands()}" fill="{fill}"{attrs}/>'
 
 
+TYPE = Type()
+
+
 # ---------------------------------------------------------------- sky
 
 def grain(seed=3, size=88, strength=1.0):
@@ -160,6 +172,21 @@ def sky_gradient(gid, sky, horizon=True):
         stops = [(0, sky['z']), (46, sky['u']), (100, sky['lo'])]
     return (f'<linearGradient id="{gid}" x1="0" y1="0" x2="0" y2="1">'
             + ''.join(f'<stop offset="{o}%" stop-color="{c}"/>' for o, c in stops) + '</linearGradient>')
+
+
+def sky_slice(gid, h0, h1):
+    """A vertical gradient for a panel that is a slice of one long sky, from the
+    upper sky at hour h0 to the upper sky at hour h1. Stacked panels meet edge to
+    edge in colour."""
+    top, bottom = sky_at(h0), sky_at(h1)
+    # How far into the dawn each edge is: the panels step warmer, a little more each one.
+    w0, w1 = (float(np.clip(h / 2.8, 0, 1)) for h in (h0, h1))
+    a = mix(mix(top['z'], top['u'], .6), top['lo'], .4 * w0)
+    b = mix(mix(bottom['z'], bottom['u'], .6), bottom['lo'], .4 * w1)
+    mid = mix(mix(a, b, .5), top['lo'], .18 + .2 * w0)
+    low = mix(b, mix(bottom['lo'], bottom['b'], .4 * w1), .25 + .6 * w1)
+    return (f'<linearGradient id="{gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{a}"/>'
+            f'<stop offset=".5" stop-color="{mid}"/><stop offset=".86" stop-color="{b}"/><stop offset="1" stop-color="{low}"/></linearGradient>')
 
 
 def starfield(rng, w, h, density, sky, keep_out=(), thin=True, twinkle=10):
@@ -210,7 +237,7 @@ def starfield(rng, w, h, density, sky, keep_out=(), thin=True, twinkle=10):
     return css, out + tw
 
 
-def ground(w, vy, gh, sky, K=150.0, G=.3, far=9.0, period=8.0, ratio=1.5, size=1.0, vx=None):
+def ground(w, vy, gh, sky, K=150.0, G=.3, far=9.0, period=8.0, ratio=1.5, size=1.0, vx=None, runway=None):
     """The ground of capture points: a grid of dots on a plane, in perspective,
     drifting toward the viewer one row per period.
 
@@ -225,36 +252,68 @@ def ground(w, vy, gh, sky, K=150.0, G=.3, far=9.0, period=8.0, ratio=1.5, size=1
     alpha = lambda dz: col[3] * (1 - smooth((dz - 1.2) / (far - 1.2)))
     radius = lambda dz: np.clip(2 * size / np.sqrt(dz), .5, 2.4 * size)
     taus = np.array([0, .2, .4, .6, .8, 1.0])
-    css, rows = [], []
+    css, rows, lit = [], [], []
     k0 = int(np.ceil(K / ((gh + 4) * G)))
     for k in range(k0, int(far / G) + 2):
         d0 = k * G
         dz = np.maximum(d0 - G * taus, 1e-3)
         cols = int(np.ceil((w / 2 + 6) * d0 / step + .5))
-        d = ''.join(f'M{(c + .5) * step:.1f} {K:.1f}h.01' for c in range(-cols, cols))
+        centre = (-1, 0) if runway else ()
+        d = ''.join(f'M{(c + .5) * step:.1f} {K:.1f}h.01' for c in range(-cols, cols) if c not in centre)
         state = lambda z: f'transform:scale({1 / z:.4f});stroke-width:{2 * radius(z) * z:.3f}px;opacity:{num(alpha(z), 3)}'
         css.append(f'@keyframes g{k}{{' + ''.join(f'{pct(t * 100)}%{{{state(z)}}}' for t, z in zip(taus, dz)) + '}')
         rows.append(f'<path d="{d}" style="{state(dz[0])};animation-name:g{k}"/>')
+        if runway:                                      # approach lights: larger and brighter than the ground around them
+            bright = lambda z: (f'transform:scale({1 / z:.4f});stroke-width:{3.2 * radius(z) * z:.3f}px;'
+                                f'opacity:{num(min(1, alpha(z) * 2.4), 3)}')
+            css.append(f'@keyframes r{k}{{' + ''.join(f'{pct(t * 100)}%{{{bright(z)}}}' for t, z in zip(taus, dz)) + '}')
+            lit.append(f'<path d="M{-.5 * step:.1f} {K:.1f}h.01M{.5 * step:.1f} {K:.1f}h.01" style="{bright(dz[0])};animation-name:r{k}"/>')
     css.append(f'.gd path{{animation:{num(period)}s linear infinite}}')
     svg = (f'<g class="gd" transform="translate({vx:.1f} {vy:.1f})" fill="none" stroke="{stroke}" '
            f'stroke-linecap="round">{"".join(rows)}</g>')
+    if runway:
+        svg += (f'<g class="gd rw" transform="translate({vx:.1f} {vy:.1f})" fill="none" stroke="{runway}" '
+                f'stroke-linecap="round">{"".join(lit)}</g>')
     return ''.join(css), svg
 
 
-def route(cx, y, n, at, sky, gap=30):
+STOPS = 9          # hero, five projects, toolkit, activity, contact: the dots in the route bar
+
+
+def route(cx, y, n, at, sky, gap=30, color=None):
     """The flight's route bar, as on the portfolio: one dot per stop, the
     current one lit."""
     r, g, b, _ = sky['dot']
-    c = f'rgb({r:.0f},{g:.0f},{b:.0f})'
+    c = color or f'rgb({r:.0f},{g:.0f},{b:.0f})'
     x0 = cx - gap * (n - 1) / 2
-    out = f'<path d="M{x0 - 16:.1f} {y}H{x0 + gap * (n - 1) + 16:.1f}" stroke="{c}" stroke-opacity=".2"/>'
+    here = x0 + gap * at
+    out = (f'<path d="M{x0 - 16:.1f} {y}H{here:.1f}" stroke="{c}" stroke-opacity=".55"/>'
+           f'<path d="M{here:.1f} {y}H{x0 + gap * (n - 1) + 16:.1f}" stroke="{c}" stroke-opacity=".18"/>')
     for i in range(n):
         x = x0 + i * gap
         if i == at:
-            out += f'<circle cx="{x:.1f}" cy="{y}" r="7" fill="{c}" opacity=".14"/><circle cx="{x:.1f}" cy="{y}" r="2.6" fill="{c}"/>'
+            out += (f'<circle cx="{x:.1f}" cy="{y}" r="9" fill="{c}" opacity=".12"/><circle cx="{x:.1f}" cy="{y}" r="5.2" fill="none" '
+                    f'stroke="{c}" stroke-opacity=".5"/><circle cx="{x:.1f}" cy="{y}" r="2.6" fill="{c}"/>')
         else:
-            out += f'<circle cx="{x:.1f}" cy="{y}" r="1.6" fill="{c}" opacity="{".78" if i < at else ".36"}"/>'
+            out += f'<circle cx="{x:.1f}" cy="{y}" r="{1.8 if i < at else 1.5}" fill="{c}" opacity="{".85" if i < at else ".34"}"/>'
     return out
+
+
+def caps(text, x, y, size, fill=STAR2, anchor='start', opacity=1.0, track=.16):
+    """A small tracked uppercase label: the chapter and meta lines on each panel."""
+    return TYPE(text.upper(), x, y, size, 400, fill, anchor=anchor, track=track,
+                attrs=f' opacity="{num(opacity)}"' if opacity < 1 else '')
+
+
+def arrow(x, y, size, color, kind='e', width=1.2, opacity=1.0):
+    """A thin drawn arrow; Jost has no arrow glyphs. kind e points right, ne up and right."""
+    s = size
+    if kind == 'e':
+        d = f'M{x:.1f} {y:.1f}h{s:.1f}M{x + s * .62:.1f} {y - s * .38:.1f}L{x + s:.1f} {y:.1f}L{x + s * .62:.1f} {y + s * .38:.1f}'
+    else:
+        d = f'M{x:.1f} {y:.1f}L{x + s * .8:.1f} {y - s * .8:.1f}M{x + s * .3:.1f} {y - s * .8:.1f}H{x + s * .8:.1f}V{y - s * .3:.1f}'
+    return (f'<path d="{d}" fill="none" stroke="{color}" stroke-width="{num(width)}" stroke-linecap="round" '
+            f'stroke-linejoin="round" opacity="{num(opacity)}"/>')
 
 
 # ---------------------------------------------------------------- figures
@@ -305,10 +364,13 @@ def pulse(anim, d, length, t0, speed, dash, width=1.6, opacity=1.0, color=FIRST)
     """A short light travelling once per loop along path d, from t0, at speed px/s."""
     a = dash / length
     travel = (length + dash) / speed
-    stops = [(0, f'stroke-dashoffset:{a:.4f}'), (t0, f'stroke-dashoffset:{a:.4f}'),
-             (t0 + travel, f'stroke-dashoffset:{-1:.4f}'), (anim.L, f'stroke-dashoffset:{-1:.4f}')]
+    # Parked just clear of either end: a dash that only touches an endpoint
+    # still draws its round cap there, a stray dot.
+    before, after = a + .03, -1.03
+    stops = [(0, f'stroke-dashoffset:{before:.4f}'), (t0, f'stroke-dashoffset:{before:.4f}'),
+             (t0 + travel, f'stroke-dashoffset:{after:.4f}'), (anim.L, f'stroke-dashoffset:{after:.4f}')]
     return (f'<path d="{d}" pathLength="1" fill="none" stroke="{color}" stroke-width="{num(width)}" stroke-linecap="round" '
-            f'stroke-opacity="{num(opacity)}" stroke-dasharray="{a:.4f} 3" stroke-dashoffset="{-1}" style="{anim(stops)}"/>')
+            f'stroke-opacity="{num(opacity)}" stroke-dasharray="{a:.4f} 3" stroke-dashoffset="{after}" style="{anim(stops)}"/>')
 
 
 def polyline(points, close=False):
@@ -322,9 +384,11 @@ def path_length(points):
 
 # ---------------------------------------------------------------- svg
 
-def document(w, h, title, desc, css, defs, body, radius=10):
+def document(w, h, title, desc, css, defs, body, radius=10, edge=None):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" '
             f'role="img" aria-labelledby="t d">\n<title id="t">{escape(title)}</title>\n<desc id="d">{escape(desc)}</desc>\n'
             f'<style>{css}@media (prefers-reduced-motion:reduce){{*{{animation:none!important}}.motion{{display:none}}}}</style>\n'
             f'<defs><clipPath id="frame"><rect width="{w}" height="{h}" rx="{radius}"/></clipPath>{defs}</defs>\n'
-            f'<g clip-path="url(#frame)">{body}</g>\n</svg>\n')
+            f'<g clip-path="url(#frame)">{body}</g>\n'
+            + (f'<rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" rx="{radius - .5}" fill="none" stroke="{edge}"/>\n' if edge else '')
+            + '</svg>\n')
